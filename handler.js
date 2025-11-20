@@ -1,5 +1,5 @@
 const fs = require("fs");
-const mysql = require("mysql2");
+const { Client } = require("pg");
 const config = require("./config.js");
 
 let db;
@@ -93,50 +93,66 @@ module.exports.onConnect = function(client) {
   client.on("msg:broadcast",      handlers.broadcast.bind(handlers, client));
   client.on("msg:broadcast:room", handlers.broadcastR.bind(handlers, client));
 }
-module.exports.prepare = function() {
+module.exports.prepare = function () {
   flags.prepareAdmins = false;
   flags.prepareRooms = false;
-  db = mysql.createConnection(config.db);
-  db.query(
-    "SELECT * FROM admins",
-    function(err, results) {
+
+  db = new Client(config.db);
+
+  db.connect((err) => {
+    if (err) {
+      console.error(err);
+      flags.prepareAdmins = true;
+      flags.prepareRooms = true;
+      return;
+    }
+
+    // --- admins ---
+    db.query("SELECT * FROM admins", (err, res) => {
       if (err) {
         console.error(err);
         flags.prepareAdmins = true;
         return;
       }
+
       admins = {};
-      results.forEach((admin) => {
-        admins[admin["name"]] = Number(admin["passhash"]);
+      res.rows.forEach((admin) => {
+        admins[admin.name] = Number(admin.passhash);
       });
+
       flags.prepareAdmins = true;
-    }
-  );
-  db.query(
-    "SELECT * FROM rooms",
-    function(err, results) {
+    });
+
+    // --- rooms ---
+    db.query("SELECT * FROM rooms", (err, res) => {
       if (err) {
         console.error(err);
         flags.prepareRooms = true;
+        db.end().catch((e) => console.error(e));
         return;
       }
+
       let tmpRooms = [];
-      results.forEach((room, rid) => {
+      res.rows.forEach((room, rid) => {
         tmpRooms.push({
-          title: room["title"],
+          title: room.title,
           mems: rooms[rid] ? new Set(rooms[rid].mems) : new Set(),
-          history: Boolean(room["history"]),
-        })
+          history: Boolean(room.history),
+        });
       });
+
       rooms = tmpRooms;
       historyPool.prepare();
-      //Старт цикла среза истории
+      // Старт цикла среза истории
       historyPool.slice(config.historySlice.count, config.historySlice.time);
+
       flags.prepareRooms = true;
-    }
-  );
-  db.end();
-}
+
+      // Закрываем соединение после того, как закончили вторую выборку
+      db.end().catch((e) => console.error(e));
+    });
+  });
+};
 
 const handlers = {
   ping: (client) => {

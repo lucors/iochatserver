@@ -1,21 +1,16 @@
 CREATE DATABASE wsc;
-USE wsc;
 
 DROP TABLE IF EXISTS admins;
 DROP TABLE IF EXISTS rooms;
 
 CREATE TABLE IF NOT EXISTS admins (
-    admin_id    INTEGER AUTO_INCREMENT,
+    admin_id    SERIAL PRIMARY KEY,
     name        VARCHAR(70) NOT NULL UNIQUE,
-    passhash    VARCHAR(70) NOT NULL,
-
-    PRIMARY KEY (admin_id)
-) ENGINE=InnoDB;
+    passhash    VARCHAR(70) NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS rooms (
-    room_id     INTEGER AUTO_INCREMENT,
+    room_id     SERIAL PRIMARY KEY,
     title       VARCHAR(70) NOT NULL UNIQUE,
-    history     TINYINT DEFAULT 0,
-
-    PRIMARY KEY (room_id)
-) ENGINE=InnoDB;
+    history     BOOLEAN DEFAULT FALSE
+);

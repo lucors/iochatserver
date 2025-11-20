@@ -5,7 +5,8 @@ config.db = {
     host: "localhost",
     user: "root",
     database: "wsc",
-    password: "root"
+    password: "root",
+    port: 5432,
 };
 config.msg = {
     slice: 500

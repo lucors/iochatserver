@@ -2,7 +2,6 @@ log.log
 tmp
 public
 node_modules
-package-lock.json
 history
 config.js
 db-content.sql
